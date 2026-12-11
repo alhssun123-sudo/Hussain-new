@@ -90,6 +90,7 @@
 
   .hero.warn{border-color:#ff4d4d;box-shadow:0 0 60px rgba(255,77,77,.22) inset}
   .hero.warn .title,.hero.warn .count{color:#ff4d4d}
+  .hero .count.rd{color:#ff4d4d !important}
   .hero.warn.pulse{animation:wpulse 1s ease-in-out infinite}
   @keyframes wpulse{0%,100%{box-shadow:0 0 0 rgba(255,77,77,0)}50%{box-shadow:0 0 80px rgba(255,77,77,.55)}}
   .clock.warn .hm,.clock.warn .sec{color:#ff4d4d}
@@ -521,6 +522,10 @@ function tick(){
       $("hTitle").textContent=l.jT;$("hCount").textContent=l.jW;$("hSub").textContent=l.jS;
     }
   }
+  /* المؤقت أحمر قبل الأذان بنصف ساعة وبعده بنصف ساعة، ثم يعود لونه الطبيعي */
+  let redWin=false;
+  for(const p of cache.today.items){if(p.sun)continue;const dd=secOfDay-p.adhan*60;if(dd>=-1800&&dd<=1800){redWin=true;break;}}
+  $("hCount").classList.toggle("rd",redWin);
   if(warn)hero.classList.add("warn","pulse");
   $("clk").classList.toggle("warn",warn);
   if(warn&&S.sound&&secOfDay%20===0&&lastBeep!==secOfDay){lastBeep=secOfDay;beep();}
@@ -660,9 +665,11 @@ setInterval(()=>{const D=new Date(nowMs()+C.tz*3600e3);
     for(var i=0;i<14;i++){
       var dt=new Date(Date.UTC(y,m-1,d+i)),tm=calcDay(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate()),o={};
       KEYS.forEach(function(k){var h=hm12(tm[k]);o[k]={m:tm[k],s:h.t+(h.ap?" "+h.ap:"")};});
-      days.push({ms:dt.getTime(),fri:dt.getUTCDay()===5,t:o});
+      days.push({ms:dt.getTime(),fri:dt.getUTCDay()===5,h:hijriStr(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate()),t:o});
     }
-    return {tz:C.tz,names:N,next:(l.next||"").replace(/[:：]\s*$/,""),days:days};
+    var nc=C.cityKey==="gps"&&S.gps?nearest(S.gps):null,place=C.cityKey==="gps"&&S.gps?(nc?nc[S.lang]:""):(CITIES[C.cityKey]||CITIES.izki)[S.lang];
+    var pp=String(place||"").split(" · ");place=pp.length>1?pp[1]:pp[0];
+    return {tz:C.tz,place:place,names:N,next:(l.next||"").replace(/[:：]\s*$/,""),days:days};
   }
   function pushNative(){try{if(NP)NP.sync({data:JSON.stringify(payload()),persistent:!!S.notif});}catch(e){}}
   var lastSig="",busy=false;
